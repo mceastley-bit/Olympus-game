@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Olympus: The Chosen One</title>
+
+<style>
+:root {
+    --main: #c9a45c;
+    --dark: #211b32;
+    --light: #f5e8c8;
+    --glow: #f8d98b;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Georgia, serif;
+    color: var(--light);
+    background:
+        linear-gradient(rgba(20,16,35,.88), rgba(20,16,35,.96)),
+        radial-gradient(circle at top, #76618e, #171323);
+    min-height: 100vh;
+    transition: background 0.5s;
+}
+
+header {
+    text-align: center;
+    padding: 30px 15px;
+    background: rgba(0,0,0,.3);
+    border-bottom: 2px solid var(--main);
+}
+
+header h1 {
+    font-size: 38px;
+    letter-spacing: 5px;
+    color: var(--glow);
+    margin: 5px;
+}
+
+header p {
+    letter-spacing: 3px;
+    font-size: 12px;
+}
+
+main {
+    max-width: 1050px;
+    margin: auto;
+    padding: 25px;
+}
+
+.panel {
+    background: rgba(255,255,255,.07);
+    border: 1px solid var(--main);
+    border-radius: 14px;
+    padding: 25px;
+    margin-bottom: 22px;
+    box-shadow: 0 0 20px rgba(0,0,0,.2);
+}
+
+h2, h3 {
+    color: var(--glow);
+}
+
+button {
+    background: var(--main);
+    color: #211b32;
+    border: none;
+    padding: 12px 19px;
+    margin: 6px;
+    border-radius: 7px;
+    font-family: Georgia, serif;
+    font-size: 15px;
+    cursor: pointer;
+    transition: .2s;
+}
+
+button:hover {
+    transform: translateY(-3px);
+    filter: brightness(1.2);
+    box-shadow: 0 0 15px var(--glow);
+}
+
+input {
+    padding: 12px;
+    border-radius: 7px;
+    border: 1px solid var(--main);
+    background: #211b32;
+    color: white;
+    font-size: 16px;
+    margin: 8px;
+}
+
+.quest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 15px;
+}
+
+.quest-card {
+    background: rgba(255,255,255,.06);
+    border: 1px solid var(--main);
+    border-radius: 12px;
+    padding: 18px;
+    transition: .2s;
+}
+
+.quest-card:hover {
+    transform: scale(1.02);
+    box-shadow: 0 0 18px var(--main);
+}
+
+.quest-card h3 {
+    margin-top: 0;
+}
+
+.quest-card p {
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.completed {
+    border: 2px solid #8ed6a4;
+    opacity: .75;
+}
+
+.locked {
+    opacity: .45;
+}
+
+.reward {
+    color: #9cebb1;
+    font-style: italic;
+}
+
+#story {
+    line-height: 1.8;
+    font-size: 17px;
+    white-space: pre-line;
+}
+
+#choices {
+    margin-top: 20px;
+}
+
+#inventory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.item {
+    background: rgba(255,255,255,.1);
+    border: 1px solid var(--main);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.small {
+    font-size: 13px;
+    opacity: .75;
+}
+
+footer {
+    text-align: center;
+    padding: 30px;
+    opacity: .6;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>OLYMPUS</h1>
+    <p>THE GODS' FAVORITE TRACKER</p>
+</header>
+
+<main>
+
+<section id="intro" class="panel">
+    <h2>The Chosen One</h2>
+
+    <p id="introText">
+    Every god on Mount Olympus knows your name.
+    They trust you. They respect you.
+
+    You were once a mortal hero, chosen to stop
+    the Titans from destroying Olympus.
+
+    You succeeded.
+
+    Now, you are a minor god with one special gift:
+    you can find absolutely anything.
+
+    Unfortunately, the gods have a LOT of missing things.
+    </p>
+
+    <p>First things first. What is your name?</p>
+
+    <input id="playerName" placeholder="Enter your name">
+
+    <button onclick="startGame()">Enter Olympus</button>
+</section>
+
+
+<section id="game" class="hidden">
+
+    <div class="panel">
+        <h2 id="welcome"></h2>
+        <p id="status">Your adventures await.</p>
+        <p class="small">Your mission: Help the gods and collect their gifts.</p>
+    </div>
+
+    <div class="panel">
+        <h2>YOUR INVENTORY</h2>
+        <div id="inventory">
+            <p class="small">You haven't collected anything yet.</p>
+        </div>
+    </div>
+
+    <div id="questArea" class="panel">
+        <h2>THE QUEST BOARD</h2>
+        <p>The gods need your help. Choose a mission.</p>
+        <div id="questGrid" class="quest-grid"></div>
+    </div>
+
+    <div id="conversation" class="panel hidden">
+        <h2 id="godName"></h2>
+        <p id="story"></p>
+        <div id="choices"></div>
+        <button onclick="backToBoard()">Return to Quest Board</button>
+    </div>
+
+</section>
+
+</main>
+
+<footer>
+    OLYMPUS • A TALE OF GODS, SECRETS & LOST PROPERTY
+</footer>
+
+
+<script>
+
+// ==========================================
+// GAME DATA
+// ==========================================
+
+const quests = [
+
+{
+id: "zeus",
+god: "ZEUS",
+giver: "Zeus",
+color: "#d9ae4c",
+dark: "#29213d",
+glow: "#ffe28a",
+item: "Thunder Cloak",
+reason: "Zeus is holding a meeting with the Olympians. He needs his cloak to look intimidating. Apparently, being KING OF THE GODS isn't enough.",
+reward: "Thunder Balls",
+rewardText: "Throw them into the sky and they shoot lightning at your enemies.",
+places: ["The Royal Throne Room", "The Lightning Tower", "The Gardens"],
+correct: 1,
+dialogue: "YOU: Your Majesty, what seems to be missing?\n\nZEUS: My thunder cloak! I have an important meeting with the Olympians. I need to look powerful.\n\nYOU: You are literally Zeus.\n\nZEUS: Exactly. I need the outfit to match."
+},
+
+{
+id: "apollo",
+god: "APOLLO",
+giver: "Apollo",
+color: "#e6a62d",
+dark: "#422514",
+glow: "#ffe58a",
+item: "Sun Crown",
+reason: "Apollo thinks he looks incredibly attractive with his crown. He is trying to impress some girls at the Olympus bar.",
+reward: "Free Drink",
+rewardText: "Apollo owes you one free drink at the Olympus bar.",
+places: ["The Music Hall", "The Olympus Bar", "The Sun Temple"],
+correct: 2,
+dialogue: "YOU: Apollo, what have you lost this time?\n\nAPOLLO: My sun crown! I cannot possibly go to the bar without it.\n\nYOU: Why?\n\nAPOLLO: Have you SEEN me with it? I look amazing."
+},
+
+{
+id: "athena",
+god: "ATHENA",
+giver: "Athena",
+color: "#668da8",
+dark: "#172b42",
+glow: "#b9e4ff",
+item: "Firestone Spear",
+reason: "Athena wants to stop Apollo from flirting with every girl at the Olympus bar.",
+reward: "Quick Thinking",
+rewardText: "Athena touches your forehead. Your thoughts and reaction time become much faster in battle.",
+places: ["The Training Grounds", "The Library", "The War Room"],
+correct: 0,
+dialogue: "YOU: Athena, how can I help?\n\nATHENA: Apollo is embarrassing himself at the bar again. I need my firestone spear.\n\nYOU: And the spear will help?\n\nATHENA: It will help me get his attention. Trust me."
+},
+
+{
+id: "aphrodite",
+god: "APHRODITE",
+giver: "Aphrodite",
+color: "#db7b9e",
+dark: "#401d36",
+glow: "#ffc0df",
+item: "Ruby Lipstick",
+reason: "Aphrodite refuses to leave her room without her complete look. Her ruby-red lipstick is missing.",
+reward: "Perfect Hair",
+rewardText: "Your hair will NEVER get messy again. Not even during a battle.",
+places: ["The Beauty Room", "The Rose Garden", "The Dressing Room"],
+correct: 2,
+dialogue: "YOU: Aphrodite, what do you need?\n\nAPHRODITE: My ruby lipstick! I cannot go outside looking like this.\n\nYOU: You look fine.\n\nAPHRODITE: Fine? I am the goddess of beauty. Fine is NOT enough."
+},
+
+{
+id: "hera",
+god: "HERMES",
+giver: "Hermes",
+color: "#78b99a",
+dark: "#183a36",
+glow: "#aaf3ce",
+item: "Hera's Peacock",
+reason: "Hermes let Hera's peacock out as a joke. Now he cannot find it, and Hera is NOT happy.",
+reward: "Invisible Cloak",
+rewardText: "A cloak that makes you completely invisible.",
+places: ["The Royal Gardens", "The Messenger's Hall", "The Golden Fountain"],
+correct: 0,
+dialogue: "YOU: Hermes, why are you hiding?\n\nHERMES: I may have let Hera's peacock out for a little walk.\n\nYOU: You WHAT?\n\nHERMES: It was a joke! But now I cannot find it. Please help before Hera finds out."
+},
+
+{
+id: "hephaestus",
+god: "HEPHAESTUS",
+giver: "Hephaestus",
+color: "#d66b3e",
+dark: "#40221d",
+glow: "#ffb18b",
+item: "Ladybug Drone",
+reason: "Hephaestus wants to keep an eye on Ares and Aphrodite. He suspects their secret relationship is still going on.",
+reward: "Retractable Sword",
+rewardText: "A sword that folds up small enough to fit in your pocket.",
+places: ["The Forge", "The Garden", "The War Room"],
+correct: 1,
+dialogue: "YOU: Hephaestus, what are you looking for?\n\nHEPHAESTUS: My ladybug drone. I need it to watch Ares and Aphrodite.\n\nYOU: Aren't you married to Aphrodite?\n\nHEPHAESTUS: EXACTLY. Now please find it."
+},
+
+{
+id: "hades",
+god: "HADES",
+giver: "Hades",
+color: "#8766b5",
+dark: "#1c1631",
+glow: "#d6b7ff",
+item: "Cerberus' Rubber Ball",
+reason: "Cerberus has lost his favorite rubber ball. He is getting angry and taking it out on the souls in the Underworld.",
+reward: "Cerberus Whistle",
+rewardText: "A special whistle that works ONCE. Blow it in a time of need and Cerberus will come to your aid.",
+places: ["The River Styx", "The Underworld Kennel", "The Hall of Souls"],
+correct: 1,
+dialogue: "YOU: Hades, what is wrong?\n\nHADES: Cerberus has lost his ball. He is upset and terrorizing the souls.\n\nYOU: The three-headed dog is upset about a BALL?\n\nHADES: It is his favorite ball. Please just find it."
+}
+
+];
+
+
+// ==========================================
+// PLAYER DATA
+// ==========================================
+
+let player = {
+    name: "",
+    completed: [],
+    inventory: []
+};
+
+let currentQuest = null;
+
+
+// ==========================================
+// START GAME
+// ==========================================
+
+function startGame() {
+
+    let name = document.getElementById("playerName").value.trim();
+
+    if (!name) {
+        alert("Please enter your name!");
+        return;
+    }
+
+    player.name = name;
+
+    document.getElementById("intro").classList.add("hidden");
+    document.getElementById("game").classList.remove("hidden");
+
+    document.getElementById("welcome").innerText =
+        "Welcome to Olympus, " + name + ".";
+
+    document.getElementById("status").innerText =
+        "The gods are waiting for you.";
+
+    showQuests();
+    updateInventory();
+}
+
+
+// ==========================================
+// QUEST BOARD
+// ==========================================
+
+function showQuests() {
+
+    let grid = document.getElementById("questGrid");
+    grid.innerHTML = "";
+
+    quests.forEach(quest => {
+
+        let done = player.completed.includes(quest.id);
+
+        let card = document.createElement("div");
+
+        card.className = "quest-card" + (done ? " completed" : "");
+
+        card.style.borderColor = quest.color;
+
+        card.innerHTML = `
+            <h3 style="color:${quest.glow}">
+                ${quest.god}
+            </h3>
+
+            <p><b>Missing:</b> ${quest.item}</p>
+
+            <p>${quest.reason}</p>
+
+            <p class="reward">
+                Reward: ${quest.reward}
+            </p>
+
+            <button onclick="openQuest('${quest.id}')"
+            style="background:${quest.color}">
+                ${done ? "Quest Completed ✓" : "Start Quest"}
+            </button>
+        `;
+
+        grid.appendChild(card);
+
+    });
+
+}
+
+
+// ==========================================
+// OPEN QUEST
+// ==========================================
+
+function openQuest(id) {
+
+    let quest = quests.find(q => q.id === id);
+
+    if (player.completed.includes(id)) {
+        alert("You have already completed this quest!");
+        return;
+    }
+
+    currentQuest = quest;
+
+    // Change the entire color theme!
+    document.documentElement.style.setProperty(
+        "--main", quest.color
+    );
+
+    document.documentElement.style.setProperty(
+        "--dark", quest.dark
+    );
+
+    document.documentElement.style.setProperty(
+        "--glow", quest.glow
+    );
+
+    document.body.style.background =
+        "linear-gradient(135deg, " +
+        quest.dark + ", #171323)";
+
+    document.getElementById("questArea").classList.add("hidden");
+
+    document.getElementById("conversation").classList.remove("hidden");
+
+    document.getElementById("godName").innerText =
+        quest.god;
+
+    document.getElementById("story").innerText =
+        quest.dialogue + "\n\n" +
+        "Your task: Find " + quest.item + ".";
+
+    showSearchOptions();
+
+}
+
+
+// ==========================================
+// SEARCH FOR MISSING ITEM
+// ==========================================
+
+function showSearchOptions() {
+
+    let choices = document.getElementById("choices");
+
+    choices.innerHTML = "<h3>Where would you like to search?</h3>";
+
+    currentQuest.places.forEach((place, index) => {
+
+        let button = document.createElement("button");
+
+        button.innerText = place;
+
+        button.onclick = function() {
+            searchPlace(index);
+        };
+
+        choices.appendChild(button);
+
+    });
+
+}
+
+
+// ==========================================
+// SEARCH RESULT
+// ==========================================
+
+function searchPlace(index) {
+
+    let story = document.getElementById("story");
+    let choices = document.getElementById("choices");
+
+    if (index === currentQuest.correct) {
+
+        story.innerText =
+            "You search " + currentQuest.places[index] +
+            "...\n\nYOU FOUND IT!\n\n" +
+            "You found " + currentQuest.item + "!\n\n" +
+            currentQuest.giver +
+            " is extremely happy and gives you your reward.\n\n" +
+            "REWARD UNLOCKED: " + currentQuest.reward +
+            "\n\n" + currentQuest.rewardText;
+
+        completeQuest();
+
+        choices.innerHTML = `
+            <h3 style="color:var(--glow)">
+                QUEST COMPLETED!
+            </h3>
+            <button onclick="backToBoard()">
+                Return to Olympus
+            </button>
+        `;
+
+    } else {
+
+        story.innerText =
+            "You search " + currentQuest.places[index] +
+            "...\n\nNothing.\n\n" +
+            "You don't find " + currentQuest.item +
+            ". Maybe you should try somewhere else.";
+
+    }
+
+}
+
+
+// ==========================================
+// COMPLETE QUEST AND GIVE REWARD
+// ==========================================
+
+function completeQuest() {
+
+    player.completed.push(currentQuest.id);
+
+    player.inventory.push({
+        name: currentQuest.reward,
+        description: currentQuest.rewardText
+    });
+
+    updateInventory();
+
+    document.getElementById("status").innerText =
+        player.completed.length + " / 7 quests completed.";
+
+    showQuests();
+
+}
+
+
+// ==========================================
+// INVENTORY
+// ==========================================
+
+function updateInventory() {
+
+    let inventory = document.getElementById("inventory");
+
+    inventory.innerHTML = "";
+
+    if (player.inventory.length === 0) {
+
+        inventory.innerHTML =
+            "<p class='small'>You haven't collected anything yet.</p>";
+
+        return;
+    }
+
+    player.inventory.forEach(item => {
+
+        let div = document.createElement("div");
+
+        div.className = "item";
+
+        div.innerHTML = `
+            <b>${item.name}</b>
+            <br>
+            <span class="small">${item.description}</span>
+        `;
+
+        inventory.appendChild(div);
+
+    });
+
+}
+
+
+// ==========================================
+// RETURN TO QUEST BOARD
+// ==========================================
+
+function backToBoard() {
+
+    document.getElementById("conversation").classList.add("hidden");
+
+    document.getElementById("questArea").classList.remove("hidden");
+
+    // Return to Olympus' original gold theme.
+    document.documentElement.style.setProperty("--main", "#c9a45c");
+    document.documentElement.style.setProperty("--dark", "#211b32");
+    document.documentElement.style.setProperty("--glow", "#f8d98b");
+
+    document.body.style.background =
+        "linear-gradient(rgba(20,16,35,.88), rgba(20,16,35,.96)), " +
+        "radial-gradient(circle at top, #76618e, #171323)";
+
+    currentQuest = null;
+
+    showQuests();
+
+}
+
+
+// ==========================================
+// ENDING
+// ==========================================
+
+function checkEnding() {
+
+    if (player.completed.length === 7) {
+
+        document.getElementById("questArea").innerHTML = `
+            <h2>THE GODS ARE GRATEFUL</h2>
+
+            <p>
+            You have completed every quest on Olympus.
+            Every god trusts you, and every god owes you a favor.
+            </p>
+
+            <h3>You truly are The Chosen One.</h3>
+
+            <p>Congratulations, ${player.name}!</p>
+        `;
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
